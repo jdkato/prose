@@ -1,0 +1,46 @@
+name: Models
+
+# Publishes the model archives `vale sync` downloads, as the release
+# models-<tag>, for every v* tag. Dispatch it with a tag to publish an older
+# one's; a tag that already has its release is left alone.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The prose tag, such as v3.3.5
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Pack
+        run: make pack VERSION="$TAG"
+
+      - name: Release
+        run: |-
+          if gh release view "models-$TAG" >/dev/null 2>&1; then
+            echo "models-$TAG already exists"
+            exit 0
+          fi
+          gh release create "models-$TAG" dist/models/* \
+            --target "$(git rev-parse HEAD)" \
+            --title "Models for $TAG" \
+            --notes "Model archives for prose $TAG; vale sync downloads these." \
+            --latest=false
