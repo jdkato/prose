@@ -83,6 +83,18 @@ func testNSyllables(t *testing.T, fpath string, n int) float64 {
 	return right
 }
 
+// A remembered count is the count: asked twice, a word says the same.
+func TestSyllablesRemembered(t *testing.T) {
+	for _, word := range []string{"", "a", "apostrophe", "Readability", "syllables", "queue"} {
+		want := countSyllables(word)
+		for range 2 {
+			if got := Syllables(word); got != want {
+				t.Errorf("Syllables(%q) = %d, want %d", word, got, want)
+			}
+		}
+	}
+}
+
 func BenchmarkSyllables(b *testing.B) {
 	cases := strutil.ReadDataFile(filepath.Join(testdata, "syllables.json"))
 	tests := make(map[string]int)
@@ -94,7 +106,7 @@ func BenchmarkSyllables(b *testing.B) {
 
 	for n := 0; n < b.N; n++ {
 		for word := range tests {
-			Syllables(word)
+			countSyllables(word)
 		}
 	}
 }
@@ -110,7 +122,7 @@ func BenchmarkSyllablesIn(b *testing.B) {
 
 	for n := 0; n < b.N; n++ {
 		for word := range tests {
-			Syllables(word)
+			countSyllables(word)
 		}
 	}
 }

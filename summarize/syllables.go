@@ -3,6 +3,8 @@ package summarize
 import (
 	"regexp"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"unicode/utf8"
 )
 
@@ -12,6 +14,28 @@ type clearFunc func(word string, suffixes []string) string
 //
 // NOTE: This function expects a word (not raw text) as input.
 func Syllables(word string) int {
+	if n, ok := syllableCounts.Load(word); ok {
+		return n.(int) //nolint:errcheck // only ints are stored
+	}
+	n := countSyllables(word)
+	if syllableWords.Load() < syllableLimit {
+		if _, had := syllableCounts.LoadOrStore(strings.Clone(word), n); !had {
+			syllableWords.Add(1)
+		}
+	}
+	return n
+}
+
+// syllableCounts remembers each word's count, up to syllableLimit words:
+// a set of documents is the same few thousand words over and over.
+var (
+	syllableCounts sync.Map
+	syllableWords  atomic.Int64
+)
+
+const syllableLimit = 1 << 18
+
+func countSyllables(word string) int {
 	// See if we can leave early ...
 	length := utf8.RuneCountInString(word)
 	if length < 1 {
