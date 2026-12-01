@@ -23,3 +23,35 @@ func TestParseClosed(t *testing.T) {
 		t.Error("an empty list should parse to nil")
 	}
 }
+
+// A word written like a name in code is a proper noun, whatever it ends in.
+func TestIsCamelCase(t *testing.T) {
+	for word, want := range map[string]bool{
+		"QString": true, "QSettings": true, "QTimer": true, "getString": true,
+		"iPhone": false, "eBooks": false, "McCarthy": true, "HttpClient": true, "OAuth": true,
+		"URLs": false, "APIs": false, "CCed": false, "DMing": false, "IPv6": false,
+		"String": false, "string": false, "NASA": false, "Q-String": false, "x86": false,
+	} {
+		if got := isCamelCase(word); got != want {
+			t.Errorf("isCamelCase(%q) = %v, want %v", word, got, want)
+		}
+	}
+}
+
+func TestCamelCaseIsProperNoun(t *testing.T) {
+	tagger, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	words := []string{"Standard", "types", "such", "as", "QSize", ",", "QColor", "and", "QString", "can", "all", "be", "stored", "."}
+	for _, tok := range tagger.Tag(words) {
+		if (tok.Text == "QSize" || tok.Text == "QColor" || tok.Text == "QString") && tok.Tag != "NNP" {
+			t.Errorf("%s/%s, want NNP", tok.Text, tok.Tag)
+		}
+	}
+	for _, tok := range tagger.Tag([]string{"The", "thread", "is", "emitting", "signals", "."}) {
+		if tok.Text == "emitting" && tok.Tag != "VBG" {
+			t.Errorf("emitting/%s, want VBG", tok.Tag)
+		}
+	}
+}

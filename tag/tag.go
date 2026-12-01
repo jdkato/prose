@@ -280,7 +280,55 @@ func (t *Tagger) tagOne(s *scratch, i int, ctx []string, word, p1, p2 string) st
 	if tag, ok := t.model.TagFor(word); ok {
 		return tag
 	}
+	if t.tagset == Penn && isCamelCase(word) {
+		return "NNP"
+	}
 	return t.predict(s, i, ctx, word, p1, p2)
+}
+
+// isCamelCase reports whether word is written like a name in code: "QString",
+// "getString", "HttpClient". The English model sees words lower-cased, so
+// only the suffix is left, and "QString" read as a gerund. In the English Web
+// Treebank, 140 of 150 such words are NNP or NNPS, 8 more are nouns, and
+// none is a verb.
+//
+// An acronym's plural or inflection ("URLs", "CCed", "DMing") is left to the
+// model.
+func isCamelCase(word string) bool {
+	runes := []rune(word)
+	for i := 1; i < len(runes); i++ {
+		prev, r := runes[i-1], runes[i]
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			return false
+		}
+		// "getString": a capital after a lower-case letter. "eBook" and
+		// "iPhone" are as often common nouns as names, so the model decides.
+		if unicode.IsLower(prev) && unicode.IsUpper(r) && i > 1 {
+			return allLettersOrDigits(runes[i+1:])
+		}
+		// "QString": two capitals, then a lower-case word.
+		if i >= 2 && unicode.IsUpper(runes[i-2]) && unicode.IsUpper(prev) && unicode.IsLower(r) {
+			rest := runes[i:]
+			if !allLettersOrDigits(rest) {
+				return false
+			}
+			switch strings.ToLower(string(rest)) {
+			case "s", "es", "ed", "ing":
+				return false
+			}
+			return len(rest) >= 2 && unicode.IsLower(rest[1])
+		}
+	}
+	return false
+}
+
+func allLettersOrDigits(runes []rune) bool {
+	for _, r := range runes {
+		if !unicode.IsLetter(r) && !unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return true
 }
 
 // isClitic reports whether word is the clitic "'s", straight or curly.
