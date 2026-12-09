@@ -189,3 +189,23 @@ func TestClosedClassTagsKeepTheirWords(t *testing.T) {
 		t.Errorf(`"All the servers": "All" tagged %s, want PDT`, got)
 	}
 }
+
+// A verb in "-s" after a preposition and a bare noun stays a verb, and is
+// not read as that noun's plural (#1239 in vale-cli/vale).
+func TestVerbAfterBareNoun(t *testing.T) {
+	tg, err := tag.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, words := range [][]string{
+		{"The", "agent", "on", "host-1", "observes", "service", "health", "."},
+		{"The", "agent", "on", "the", "host", "observes", "service", "health", "."},
+		{"The", "agent", "on", "host-1", "watches", "service", "health", "."},
+		{"The", "agent", "on", "the", "host", "watches", "service", "health", "."},
+	} {
+		at := len(words) - 4
+		if got := tg.Tag(words)[at].Tag; got != "VBZ" {
+			t.Errorf("%v: %q tagged %s, want VBZ", words, words[at], got)
+		}
+	}
+}

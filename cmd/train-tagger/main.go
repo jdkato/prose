@@ -54,6 +54,7 @@ func main() {
 		iters    = flag.Int("iter", 5, "training passes")
 		prune    = flag.Float64("prune", 0.5, "drop averaged weights below this magnitude")
 		minCount = flag.Int("min-count", 2, "drop features seen fewer times than this")
+		minFreq  = flag.Int("min-freq", 20, "give a word its tag outright once it is seen this often with one tag")
 		seed     = flag.Int64("seed", 1, "shuffle seed")
 		template = flag.Int("template", int(perceptron.TemplateRunes), "feature template")
 		xpos     = flag.Bool("xpos", false, "train on the language-specific XPOS column rather than UPOS")
@@ -115,6 +116,7 @@ func main() {
 			Seed:       *seed,
 			Prune:      *prune,
 			MinCount:   *minCount,
+			MinFreq:    *minFreq,
 			Fixed:      fixedFor(tagset),
 			Progress: func(pass int, acc float64) {
 				fmt.Fprintf(os.Stderr, "  pass %d: %.2f%% on training data\n", pass, acc*100)

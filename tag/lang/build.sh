@@ -4,6 +4,9 @@
 #
 # Usage: UD=/path/to/treebanks tag/lang/build.sh [lang ...]
 #
+# English is also trained on SILVER/en-train.conllu, which silver/build.sh
+# writes.
+#
 # UD holds one directory per treebank, named as on GitHub but lower-cased
 # (ud_german-gsd). Only treebanks whose license allows redistribution of what
 # is derived from them are listed; see MODELS.md for the table this writes.
@@ -12,6 +15,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 UD=${UD:-$HOME/universaldependencies}
 TRAIN=${TRAIN:-go run ./cmd/train-tagger}
+SILVER=${SILVER:-$HOME/prose-silver}
 
 # code | name | treebanks (comma-separated) | license | extra train-tagger flags
 #
@@ -20,7 +24,7 @@ TRAIN=${TRAIN:-go run ./cmd/train-tagger}
 TABLE='
 da|Danish|ud_danish-ddt|CC BY-SA 4.0|
 de|German|ud_german-gsd,ud_german-hdt|CC BY-SA 4.0|-prune 1.0
-en|English|ud_english-ewt|CC BY-SA 4.0|-xpos -join-hyphens -split-ranges -closed CC,DT,EX,MD,PDT,POS,PRP,PRP$,TO,WDT,WP,WP$,WRB
+en|English|ud_english-ewt|CC BY-SA 4.0|-xpos -join-hyphens -split-ranges -min-freq 10 -min-count 3 -prune 1.0 -closed CC,DT,EX,MD,PDT,POS,PRP,PRP$,TO,WDT,WP,WP$,WRB
 es|Spanish|ud_spanish-ancora,ud_spanish-gsd|CC BY 4.0, CC BY-SA 4.0|-prune 1.0
 fi|Finnish|ud_finnish-tdt|CC BY-SA 4.0|
 fr|French|ud_french-gsd|CC BY-SA 4.0|
@@ -59,7 +63,9 @@ if [ ${#want[@]} -eq 0 ]; then
 Each model is an averaged perceptron trained on the Universal Dependencies
 treebanks named below. English, the built-in model, emits the Penn Treebank
 tag set and is trained with hyphenated spans joined and contractions split, as
-prose tokenizes them; every other model emits the universal tag set. Accuracy
+prose tokenizes them; every other model emits the universal tag set. English
+is also trained on documentation that spaCy's `en_core_web_trf` tagged, which
+`silver/build.sh` writes and whose sources it lists. Accuracy
 is measured on the first treebank's own development and test sections through
 the production tagger, so it is what a caller of `tag.ForLanguage` gets on
 text of that kind.
@@ -99,6 +105,19 @@ while IFS='|' read -r code name tbs license opts; do
     date=$(git -C "$UD/$tb" log -1 --format=%cs)
     source="${source:+$source; }$(basename "$(git -C "$UD/$tb" remote get-url origin)")@$sha ($date)"
   done
+
+  # English also learns from documentation a larger model tagged; see
+  # silver/build.sh. The treebank is read three times, so the documentation
+  # doesn't cost it accuracy on the treebank's own text.
+  if [ "$code" = en ]; then
+    if [ ! -e "$SILVER/en-train.conllu" ]; then
+      echo "English needs $SILVER/en-train.conllu; run tag/lang/silver/build.sh" >&2
+      exit 1
+    fi
+    train="$train,$train,$train,$SILVER/en-train.conllu"
+    source="$source; documentation tagged by spaCy en_core_web_trf 3.8.0"
+    license="$license; CC BY 4.0, Apache-2.0, BSD-3-Clause, MIT"
+  fi
 
   # English is the built-in model, embedded by tag/aptagmodel; its row
   # carries the flags that make it Penn-tagged and hyphen-joined.
