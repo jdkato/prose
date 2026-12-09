@@ -16,7 +16,7 @@ Written by `build.sh`; do not edit by hand.
 | --- | --- | --- | --- | --- | --- | --- |
 | Danish | `da` | UD_Danish-DDT | CC BY-SA 4.0 | 94.22% | 94.23% | 0.8 MB |
 | German | `de` | UD_German-GSD; UD_German-HDT | CC BY-SA 4.0 | 94.49% | 94.92% | 4.3 MB |
-| English | `en` | UD_English-EWT; documentation tagged by spaCy en_core_web_trf 3.8.0 | CC BY-SA 4.0; CC BY 4.0, Apache-2.0, BSD-3-Clause, MIT | 93.37% | 93.58% | 4.3 MB |
+| English | `en` | UD_English-EWT; documentation tagged by spaCy en_core_web_trf 3.8.0 | CC BY-SA 4.0; CC BY 4.0, Apache-2.0, BSD-3-Clause, MIT | 93.47% | 93.57% | 4.3 MB |
 | Spanish | `es` | UD_Spanish-AnCora; UD_Spanish-GSD | CC BY 4.0, CC BY-SA 4.0 | 97.74% | 97.68% | 2.0 MB |
 | Finnish | `fi` | UD_Finnish-TDT | CC BY-SA 4.0 | 92.61% | 92.71% | 1.8 MB |
 | French | `fr` | UD_French-GSD | CC BY-SA 4.0 | 97.00% | 96.67% | 1.6 MB |
