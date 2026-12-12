@@ -25,6 +25,7 @@
 package tag
 
 import (
+	"errors"
 	"math"
 	"regexp"
 	"strconv"
@@ -123,13 +124,51 @@ func WithLexicon(l Lexicon) Option {
 	}
 }
 
-// defaultModel loads the built-in English model on first use.
+// english is the English model New reads: the built-in one, or the one
+// SetEnglish supplied to a build without it. It is decoded on first use, once
+// per process rather than once per caller, since decoding is the tagger's only
+// meaningful cost.
+var english = struct {
+	sync.Mutex
+	data  []byte
+	model *flat.Model
+}{data: aptagmodel.English}
+
+func defaultModel() (*flat.Model, error) {
+	english.Lock()
+	defer english.Unlock()
+
+	if english.model != nil {
+		return english.model, nil
+	}
+	if len(english.data) == 0 {
+		return nil, ErrNoModel
+	}
+	m, err := flat.Unmarshal(english.data)
+	if err != nil {
+		return nil, err
+	}
+	english.model = m
+	return m, nil
+}
+
+// ErrNoModel is what New returns in a build made with the prose_nomodel tag,
+// which leaves the English model out, until SetEnglish supplies one.
+var ErrNoModel = errors.New("tag: no built-in English model in this build")
+
+// SetEnglish supplies the English model to a build made with the
+// prose_nomodel tag, for New and everything that calls it. It does nothing in
+// a build that has the model built in.
 //
-// Decoding is the tagger's only meaningful cost, so it happens once per
-// process rather than once per caller.
-var defaultModel = sync.OnceValues(func() (*flat.Model, error) {
-	return flat.Unmarshal(aptagmodel.English)
-})
+// data is retained and must not be modified afterwards.
+func SetEnglish(data []byte) {
+	if len(aptagmodel.English) > 0 {
+		return
+	}
+	english.Lock()
+	defer english.Unlock()
+	english.data, english.model = data, nil
+}
 
 // New returns a Tagger backed by the built-in English model.
 //

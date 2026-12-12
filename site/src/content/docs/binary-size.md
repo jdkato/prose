@@ -29,6 +29,16 @@ for _, tok := range tagger.Tag([]string{"Kubernetes", "orchestrates", "container
 The same applies to languages: each one's tagger and segmenter is its own
 package, between 0.6 and 1.8 MB, linked only when imported.
 
+A program that loads the English tagger at run time, such as one that fetches
+it in a browser, can build with the `prose_nomodel` tag to leave it out.
+`tag.New` then returns `tag.ErrNoModel` until `tag.SetEnglish` supplies the
+model, after which it and everything built on it, such as title case, work as
+usual:
+
+```sh
+go build -tags prose_nomodel ./...
+```
+
 Models load once per process and are shared, so building many documents does
 not repeat the work.
 

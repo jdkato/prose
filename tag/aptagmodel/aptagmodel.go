@@ -5,16 +5,9 @@
 // model in, and the ~3 MB stays out of their binary entirely. Enforced by
 // TestTaggerDoesNotLinkForeignModels in the parent package.
 //
+// Building with the prose_nomodel tag leaves the model out, for a consumer
+// that loads it at run time; English is then empty.
+//
 // The bytes are in the flat format defined by prose's internal/flat package,
 // which prose/v3/tag knows how to read.
 package aptagmodel
-
-import _ "embed"
-
-// English is the built-in English model, in prose's flat tagger format.
-//
-// It is read-only. Callers must not modify it: prose/v3/tag slices feature
-// strings directly out of these bytes rather than copying them.
-//
-//go:embed en.bin
-var English []byte

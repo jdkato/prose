@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: go test -count=1 ./...
 
+      - name: Test without the English model
+        run: go test -count=1 -tags prose_nomodel -run TestNoModel ./tag/
+
   race:
     name: race detector
     runs-on: ubuntu-latest
