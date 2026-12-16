@@ -295,7 +295,11 @@ func (t *Tagger) TagTokens(tokens []Token) {
 
 	p1, p2 := perceptron.Start, perceptron.Start2
 	for i := range tokens {
-		tag := t.tagOne(s, i, ctx, tokens[i].Text, p1, p2)
+		next := ""
+		if i+1 < len(tokens) {
+			next = tokens[i+1].Text
+		}
+		tag := t.tagOne(s, i, ctx, tokens[i].Text, next, p1, p2)
 		if t.tagset == Penn && isClitic(tokens[i].Text) && (p1 == "NNP" || p1 == "NNPS") {
 			tag = "POS"
 		}
@@ -306,7 +310,7 @@ func (t *Tagger) TagTokens(tokens []Token) {
 
 // tagOne resolves a single token. The special cases below short-circuit the
 // model for tokens it was never trained on.
-func (t *Tagger) tagOne(s *scratch, i int, ctx []string, word, p1, p2 string) string {
+func (t *Tagger) tagOne(s *scratch, i int, ctx []string, word, next, p1, p2 string) string {
 	if tag, ok := t.fixed(word); ok {
 		return tag
 	}
@@ -316,13 +320,83 @@ func (t *Tagger) tagOne(s *scratch, i int, ctx []string, word, p1, p2 string) st
 		return tag
 	}
 
-	if tag, ok := t.model.TagFor(word); ok {
+	slot := t.tagset == Penn && verbSlot(i, ctx, next, p1, p2)
+	if tag, ok := t.model.TagFor(word); ok && (!slot || !openClass(tag)) {
 		return tag
 	}
 	if t.tagset == Penn && isCamelCase(word) {
 		return "NNP"
 	}
-	return t.predict(s, i, ctx, word, p1, p2)
+	tag := t.predict(s, i, ctx, word, p1, p2)
+	if slot && (i == 0 || (i == 1 && p1 == "RB")) && t.command(tag, word) {
+		return "VB"
+	}
+	return tag
+}
+
+// determiners open a noun phrase: after one of them comes an object, so the
+// word before it is the verb.
+var determiners = map[string]bool{
+	"the": true, "a": true, "an": true, "this": true, "these": true,
+	"that": true, "those": true, "each": true, "all": true, "both": true,
+	"your": true, "its": true, "their": true,
+}
+
+// notVerbs are the words that come before a determiner at the head of a
+// sentence and are no command: "Half the time", "Such a tool".
+var notVerbs = map[string]bool{
+	"half": true, "such": true, "many": true, "twice": true, "once": true,
+	"quite": true, "rather": true, "what": true,
+}
+
+// verbSlot reports whether a word stands where English puts a base verb,
+// with its object next: after a modal, after "do not", or at the head of a
+// sentence, where one adverb can come first. next is the following word as written, so that the "A" of
+// "Appendix A" is not read as an article.
+func verbSlot(i int, ctx []string, next, p1, p2 string) bool {
+	if !determiners[next] {
+		return false
+	}
+	switch {
+	case i == 0:
+		return true
+	case i == 1 && p1 == "RB":
+		// "Then oil the pump", "Slowly lower the jack".
+		return true
+	case p1 == "MD":
+		return true
+	case p1 == "RB" && (ctx[i+1] == "not" || ctx[i+1] == "n't"):
+		return p2 == "MD" || p2 == "VB" || p2 == "VBP" || p2 == "VBZ" || p2 == "VBD"
+	}
+	return false
+}
+
+// openClass reports whether tag is one a word can hold in one sentence and
+// not in the next. A word the training data only ever saw as a noun keeps
+// that tag everywhere else; in a verb slot the model decides, as it does
+// for a word seen both ways: "Do not label the valve".
+func openClass(tag string) bool {
+	return tag == "NN" || tag == "JJ"
+}
+
+// command reports whether the model's tag for the first word of a sentence
+// gives way to VB. A noun or an adjective right before a noun phrase is a
+// command: "Label the valve", "Close the door". A capitalized word the model
+// took for a name is one too when it is a common word in lower case
+// ("Ground the unit"), and is left alone when it is not ("Ivan the Great").
+func (t *Tagger) command(tag, word string) bool {
+	lower := strings.ToLower(word)
+	if notVerbs[lower] {
+		return false
+	}
+	switch tag {
+	case "NN", "JJ":
+		return true
+	case "NNP":
+		_, common := t.model.TagFor(lower)
+		return common
+	}
+	return false
 }
 
 // isCamelCase reports whether word is written like a name in code: "QString",
