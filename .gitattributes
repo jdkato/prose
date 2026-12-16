@@ -1,0 +1,2 @@
+# Tests compare byte offsets into these files.
+testdata/** text eol=lf
