@@ -24,6 +24,15 @@ var cases = []testCase{
 	{"Querying the SIA Service", "Querying the SIA service"},
 	{"Two APIs and the API's docs", "Two APIs and the API's docs"},
 	{"Is it on", "Is it on"},
+	{"Pay $100 Per Month", "Pay $100 per month"},
+	{"Costs €5 Or £6 Here", "Costs €5 or £6 here"},
+	{"Questions & Answers", "Questions & answers"},
+	{"Ask @Bob About #Tags = Fun", "Ask @bob about #tags = fun"},
+	{"Set ~/Path To It", "Set ~/path to it"},
+	{"\"Getting Started\" (The Guide)", "\"Getting started\" (the guide)"},
+	{"Two  Spaces\nAnd A Line ", "Two  spaces\nand a line "},
+	{"Café & Über Größe", "Café & über größe"},
+	{"&", "&"},
 }
 
 var vocabCases = []testCase{
@@ -35,6 +44,7 @@ var vocabCases = []testCase{
 	{"b. Next title text", "b. Next title text"},
 	{"Axon Server connection", "Axon Server connection"},
 	{"vale ale", "Vale ale"},
+	{"The Vale server's & Axon's Guide", "The Vale Server's & Axon's guide"},
 }
 
 func TestSentence(t *testing.T) {

@@ -1,6 +1,7 @@
 package re_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/jdkato/prose/v3/internal/re"
@@ -45,5 +46,25 @@ func TestBeyondRE2Syntax(t *testing.T) {
 		if _, err := re.Compile(pattern); err != nil {
 			t.Errorf("Compile(%q): %v", pattern, err)
 		}
+	}
+}
+
+// Bounds are in bytes, whatever the text before and inside a match holds.
+func TestFindAllStringIndex(t *testing.T) {
+	r := re.MustCompile(`[\p{L}]+`)
+	for _, s := range []string{"", "&", "a b", "€5 Über größe & 🎉 done", "bad \xff byte é x"} {
+		var got []string
+		for _, loc := range r.FindAllStringIndex(s, -1) {
+			got = append(got, s[loc[0]:loc[1]])
+		}
+		if want := r.FindAllString(s, -1); !slices.Equal(got, want) {
+			t.Errorf("%q: got %q, want %q", s, got, want)
+		}
+	}
+	if got := r.FindAllStringIndex("a b c", 2); len(got) != 2 {
+		t.Errorf("got %d matches, want 2", len(got))
+	}
+	if got := r.FindAllStringIndex("a", 0); got != nil {
+		t.Errorf("got %v, want none", got)
 	}
 }

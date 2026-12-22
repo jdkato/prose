@@ -61,38 +61,39 @@ func NewSentenceConverter(opts ...CaseOptFunc) *SentenceConverter {
 	return sent
 }
 
-// Convert returns a copy of the string s in sentence case format.
+// Convert returns a copy of the string s in sentence case format. Only the
+// case of its words changes: what lies between them, spacing and symbols like
+// `$` and `&`, is kept as written.
 func (sc *SentenceConverter) Convert(s string) string {
-	var made []string
+	var made strings.Builder
 
-	prefix := ""
 	if sc.prefixRe != nil && sc.prefixRe.MatchString(s) {
-		prefix = sc.prefixRe.FindString(s)
+		prefix := sc.prefixRe.FindString(s)
+		made.WriteString(prefix)
 		s = strings.TrimPrefix(s, prefix)
 	}
 
 	// Tokenize before lowering anything, so vocabulary entries keep the case
 	// they were written with.
-	tokens := sc.tokenRe.FindAllString(s, -1)
-
-	for i, token := range tokens {
-		prev := ""
-		if i-1 >= 0 {
-			prev = tokens[i-1]
-		}
+	prev, end := "", 0
+	for i, loc := range sc.tokenRe.FindAllStringIndex(s, -1) {
+		token := s[loc[0]:loc[1]]
+		made.WriteString(s[end:loc[0]])
 
 		if entry := lookupVocab(sc.entries, token); entry != "" {
-			made = append(made, entry)
+			made.WriteString(entry)
 		} else if isAcronym(token) {
-			made = append(made, token)
+			made.WriteString(token)
 		} else if i == 0 || sc.indicator(prev, i-1) {
-			made = append(made, strutil.ToTitle(token, true))
+			made.WriteString(strutil.ToTitle(token, true))
 		} else {
-			made = append(made, strings.ToLower(token))
+			made.WriteString(strings.ToLower(token))
 		}
+		prev, end = token, loc[1]
 	}
+	made.WriteString(s[end:])
 
-	return prefix + strings.Join(made, " ")
+	return made.String()
 }
 
 // isAcronym reports whether token is written in capitals, like TAP or CLI,

@@ -65,6 +65,26 @@ func (r *Regexp) FindAllString(s string, n int) []string {
 	return out
 }
 
+// FindAllStringIndex returns the byte bounds of up to n successive matches, or
+// of all of them if n < 0.
+func (r *Regexp) FindAllStringIndex(s string, n int) [][]int {
+	if n == 0 {
+		return nil
+	}
+
+	var out [][]int
+	m, err := r.inner.FindStringMatch(s)
+	for err == nil && m != nil {
+		begin, length := m.ByteRange()
+		out = append(out, []int{begin, begin + length})
+		if n > 0 && len(out) >= n {
+			break
+		}
+		m, err = r.inner.FindNextMatch(m)
+	}
+	return out
+}
+
 // MatchString reports whether s matches pattern. An invalid pattern does not
 // match rather than panicking.
 func MatchString(pattern, s string) bool {
